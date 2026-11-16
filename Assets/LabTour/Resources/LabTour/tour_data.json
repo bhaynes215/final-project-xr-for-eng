@@ -1,0 +1,772 @@
+{
+  "tourName": "XR Makerspace Tour",
+  "markerSizeMeters": 0.15,
+  "startMarkerName": "LT_START",
+  "startMarker": {
+    "x": 0,
+    "y": 1.3,
+    "z": 0,
+    "yaw": 0,
+    "surveyed": true
+  },
+  "stations": [
+    {
+      "id": "headsets",
+      "title": "Headsets Cabinet",
+      "subtitle": "XR headsets, AR glasses and handheld AR devices",
+      "category": "XR Headsets & Accessories",
+      "markerName": "LT_HEADSETS",
+      "demo": "headset",
+      "marker": {
+        "x": -3.0,
+        "y": 0.4,
+        "z": 4.0,
+        "yaw": 90,
+        "surveyed": false
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0.8
+      },
+      "arriveRadius": 2.2,
+      "safety": "Check headsets out through staff and put each one back in its own locker, charging. Wipe the face cushion and lenses before and after use. Clear your play space and set the boundary before you start. Never leave lenses pointed at sunlight (it can burn the displays). Sit down or stop if you feel dizzy or sick.",
+      "sections": [
+        {
+          "heading": "What's in here",
+          "body": "The lab's XR headsets: Apple Vision Pro, Meta Quest 3, Magic Leap 2, Samsung Galaxy XR, Varjo XR-4 and RayNeo X3 Pro AR glasses, plus iPad Pro for handheld AR."
+        },
+        {
+          "heading": "VR, MR or AR?",
+          "body": "VR replaces the room. Mixed reality headsets (Quest 3, Vision Pro, Galaxy XR, Varjo XR-4) show the room through cameras and add 3D content. Magic Leap 2 and RayNeo glasses use see-through optics. An iPad shows AR on its screen."
+        },
+        {
+          "heading": "Picking one",
+          "body": "Building in Unity for a standalone headset: Quest 3. Highest visual quality for simulation: Varjo XR-4 (needs a PC). See-through enterprise AR: Magic Leap 2. visionOS apps: Vision Pro. Open the Compare tab for details."
+        },
+        {
+          "heading": "Finding a headset",
+          "body": "Lockers are labeled by column A to F (left to right) and row 1 to 5 (top to bottom). Open \"Which locker?\" or tap a locker outline on the real cabinet."
+        }
+      ],
+      "specs": [
+        {
+          "label": "Cabinet",
+          "value": "6 × 5 clear lockers"
+        },
+        {
+          "label": "Locker size",
+          "value": "16.5 in × 10 in"
+        },
+        {
+          "label": "Headsets",
+          "value": "7 models"
+        },
+        {
+          "label": "Check-out",
+          "value": "Through staff"
+        }
+      ],
+      "whoToAsk": "Makerspace staff at the front desk. Access and training rules are in the ADC XR Makerspace Handbook (linked on xr.isye.gatech.edu).",
+      "hasCabinet": true
+    },
+    {
+      "id": "senseglove",
+      "title": "SenseGlove Nova 2",
+      "subtitle": "Wireless haptic glove",
+      "category": "Haptics & Motion Capture",
+      "markerName": "LT_SENSEGLOVE",
+      "demo": "glove",
+      "marker": {
+        "x": -3.0,
+        "y": 1.3,
+        "z": 7.0,
+        "yaw": 90,
+        "surveyed": false
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0.6
+      },
+      "arriveRadius": 1.6,
+      "safety": "Use the right glove size and fasten the straps snug, not tight. Don't force your fingers against the brakes. Take the glove off if it gets hot or uncomfortable. Wipe it down after use and put it back on its charger.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "body": "Lets you feel virtual objects. When your hand closes on something in VR, the glove pushes back so it feels solid."
+        },
+        {
+          "heading": "How it works",
+          "body": "Each finger has a brake that resists bending when you touch a virtual object, a palm actuator presses into your hand, and vibration motors add texture and clicks. A headset or tracker follows where your hand is."
+        },
+        {
+          "heading": "Used for",
+          "body": "XR training, simulation and any interaction where touch matters, like assembly practice or tool handling."
+        }
+      ],
+      "specs": [
+        {
+          "label": "Type",
+          "value": "Wireless haptic glove"
+        },
+        {
+          "label": "Feedback",
+          "value": "Palm feedback, per-finger force resistance, vibration cues"
+        },
+        {
+          "label": "Uses",
+          "value": "XR training, simulation, haptic interaction"
+        }
+      ],
+      "whoToAsk": "Makerspace staff at the front desk. Access and training rules are in the ADC XR Makerspace Handbook (linked on xr.isye.gatech.edu).",
+      "hasCabinet": false
+    },
+    {
+      "id": "printers",
+      "title": "Ultimaker 3D Printers",
+      "subtitle": "Ultimaker S5 and S7: dual-extrusion 3D printing",
+      "category": "3D Scanning & 3D Printing",
+      "markerName": "LT_PRINTERS",
+      "demo": "printer",
+      "marker": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 10.0,
+        "yaw": 180,
+        "surveyed": false
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0.6
+      },
+      "arriveRadius": 1.8,
+      "safety": "The nozzles and build plate get very hot. Don't touch them during or right after a print. Keep the doors closed while printing and never reach into a moving printer. Let the plate cool before removing prints, and ask staff before changing materials.",
+      "sections": [
+        {
+          "heading": "What they do",
+          "body": "Turn 3D models into real plastic parts, layer by layer: prototypes, fixtures, enclosures and custom mounts for XR gear."
+        },
+        {
+          "heading": "How they work",
+          "body": "Plastic filament is melted in a hot nozzle and drawn as thin lines, one layer at a time, building the part from the bottom up. Two nozzles (dual extrusion) let you print with two materials, like a dissolvable support material."
+        },
+        {
+          "heading": "S5 vs S7",
+          "body": "Same build size and dual extrusion. The S7 adds a flexible PEI build plate (prints pop off easily), inductive bed probing, and a built-in Air Manager that filters the air."
+        },
+        {
+          "heading": "Workflow",
+          "body": "Slice your model in UltiMaker Cura, send it over the network, and check the first layer before you walk away."
+        }
+      ],
+      "specs": [
+        {
+          "label": "Build volume",
+          "value": "330 × 240 × 300 mm"
+        },
+        {
+          "label": "Extrusion",
+          "value": "Dual"
+        },
+        {
+          "label": "Materials",
+          "value": "280+, incl. composites"
+        },
+        {
+          "label": "Connect",
+          "value": "Wi-Fi, LAN, USB"
+        },
+        {
+          "label": "S7 extras",
+          "value": "PEI plate, bed probing, Air Manager"
+        }
+      ],
+      "whoToAsk": "Makerspace staff at the front desk. Access and training rules are in the ADC XR Makerspace Handbook (linked on xr.isye.gatech.edu).",
+      "hasCabinet": false
+    },
+    {
+      "id": "treadmill",
+      "title": "Omnidirectional Treadmill",
+      "subtitle": "Virtuix Omni One Enterprise",
+      "category": "XR Headsets & Accessories",
+      "markerName": "LT_TREADMILL",
+      "demo": "treadmill",
+      "marker": {
+        "x": 3.0,
+        "y": 1.3,
+        "z": 9.0,
+        "yaw": 270,
+        "surveyed": false
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0.9
+      },
+      "arriveRadius": 2.0,
+      "safety": "Use only with staff present. Put on and adjust the harness before the headset. Use the footwear staff provide. Start slowly and let the low-friction floor slide your feet back to center. Stop right away if you feel dizzy.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "body": "Lets you walk, run, crouch and jump in any direction in VR while staying in one spot."
+        },
+        {
+          "heading": "How it works",
+          "body": "You stand on a low-friction platform wearing a harness that keeps you centered. As you step, your feet slide back to the middle, and the system turns that into movement in the virtual world."
+        },
+        {
+          "heading": "Used for",
+          "body": "Location-based entertainment, defense and industrial training, and research on walking in virtual environments."
+        }
+      ],
+      "specs": [
+        {
+          "label": "Type",
+          "value": "360° VR treadmill"
+        },
+        {
+          "label": "Moves",
+          "value": "Walk, run, crouch, jump"
+        },
+        {
+          "label": "Safety",
+          "value": "Harness + low-friction platform"
+        },
+        {
+          "label": "Headsets",
+          "value": "Works with enterprise headsets"
+        }
+      ],
+      "whoToAsk": "Makerspace staff at the front desk. Access and training rules are in the ADC XR Makerspace Handbook (linked on xr.isye.gatech.edu).",
+      "hasCabinet": false
+    },
+    {
+      "id": "racing",
+      "title": "TRX V2 Racing Simulator",
+      "subtitle": "Driving simulator cockpit",
+      "category": "Robotics & Simulation",
+      "markerName": "LT_RACING",
+      "demo": "racing",
+      "marker": {
+        "x": 4.0,
+        "y": 1.3,
+        "z": 6.0,
+        "yaw": 270,
+        "surveyed": false
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0.8
+      },
+      "arriveRadius": 1.8,
+      "safety": "Adjust the seat before you start so you reach the pedals with your knees slightly bent. If the wheel has force feedback it can turn on its own: keep your thumbs outside the spokes. Keep cables clear of your feet, and take breaks because VR driving can cause motion sickness.",
+      "sections": [
+        {
+          "heading": "What it is",
+          "body": "A cockpit with a seat, steering wheel and pedals for driving and racing simulators, on a monitor or in a VR headset."
+        },
+        {
+          "heading": "Used for",
+          "body": "Driving and vehicle simulation, human-factors studies, and testing in-car interfaces."
+        },
+        {
+          "heading": "Before you start",
+          "body": "This rig isn't on the lab's equipment page, so ask staff which software and headset to use with it."
+        }
+      ],
+      "specs": [
+        {
+          "label": "Controls",
+          "value": "Wheel, pedals, seat"
+        },
+        {
+          "label": "Display",
+          "value": "Monitor or VR headset"
+        },
+        {
+          "label": "Ask staff",
+          "value": "Setup & software"
+        }
+      ],
+      "whoToAsk": "Makerspace staff at the front desk. Access and training rules are in the ADC XR Makerspace Handbook (linked on xr.isye.gatech.edu).",
+      "hasCabinet": false
+    },
+    {
+      "id": "robotarm",
+      "title": "UR7e Robot Arm",
+      "subtitle": "Universal Robots cobot with a Robotiq 2F-85 gripper",
+      "category": "Robotics & Simulation",
+      "markerName": "LT_ROBOTARM",
+      "demo": "robotarm",
+      "marker": {
+        "x": 4.0,
+        "y": 1.3,
+        "z": 3.0,
+        "yaw": 270,
+        "surveyed": false
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0.7
+      },
+      "arriveRadius": 1.8,
+      "safety": "Only run programs after staff training. Find the emergency stop before the arm moves. Stay out of its reach while it runs at full speed: collaborative doesn't mean harmless. Keep fingers out of the gripper.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "body": "A compact collaborative robot arm that picks, places and assembles parts, designed to work near people without a safety cage."
+        },
+        {
+          "heading": "How it works",
+          "body": "Six rotating joints position the gripper. You program it on the teach pendant or by guiding the arm by hand, and built-in force-torque sensing makes it stop when it bumps into something."
+        },
+        {
+          "heading": "The gripper",
+          "body": "The Robotiq 2F-85 two-finger gripper opens 85 mm, with adjustable grip force and parallel, wrap-around and inside grips."
+        },
+        {
+          "heading": "Used for",
+          "body": "Machine tending, pick-and-place, light assembly, and connecting robots to digital twins in XR."
+        }
+      ],
+      "specs": [
+        {
+          "label": "Arm",
+          "value": "UR7e compact cobot"
+        },
+        {
+          "label": "Sensing",
+          "value": "Built-in force-torque"
+        },
+        {
+          "label": "Gripper",
+          "value": "Robotiq 2F-85, 85 mm stroke"
+        },
+        {
+          "label": "Uses",
+          "value": "Pick-and-place, assembly"
+        }
+      ],
+      "whoToAsk": "Makerspace staff at the front desk. Access and training rules are in the ADC XR Makerspace Handbook (linked on xr.isye.gatech.edu).",
+      "hasCabinet": false
+    },
+    {
+      "id": "turtlebots",
+      "title": "TurtleBot 4 Standard (×4)",
+      "subtitle": "Four ROS 2 mobile robots",
+      "category": "Robotics & Simulation",
+      "markerName": "LT_TURTLEBOTS",
+      "demo": "turtlebot",
+      "marker": {
+        "x": 1.0,
+        "y": 1.3,
+        "z": 6.0,
+        "yaw": 0,
+        "surveyed": false
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0.7
+      },
+      "arriveRadius": 1.8,
+      "safety": "Run them on the floor in a clear area, never on tables (they can drive off edges). Watch for cables and trip hazards. Keep the docks clear and return each robot to its dock when you're done.",
+      "sections": [
+        {
+          "heading": "What they are",
+          "body": "Open-source mobile robots for learning and research. There are four, so you can try multi-robot projects."
+        },
+        {
+          "heading": "How they work",
+          "body": "A 2D LiDAR scans the room and an OAK-D-Pro 3D camera sees depth. With ROS 2, the robots build a map (SLAM) and plan paths through it on their own."
+        },
+        {
+          "heading": "Used for",
+          "body": "Autonomous navigation, SLAM, and developing AI and robotics algorithms."
+        }
+      ],
+      "specs": [
+        {
+          "label": "Base",
+          "value": "iRobot Create 3"
+        },
+        {
+          "label": "Brain",
+          "value": "Raspberry Pi 4, ROS 2"
+        },
+        {
+          "label": "Sensors",
+          "value": "2D LiDAR, OAK-D-Pro 3D camera"
+        },
+        {
+          "label": "Count",
+          "value": "4 robots"
+        }
+      ],
+      "whoToAsk": "Makerspace staff at the front desk. Access and training rules are in the ADC XR Makerspace Handbook (linked on xr.isye.gatech.edu).",
+      "hasCabinet": false
+    },
+    {
+      "id": "robotdog",
+      "title": "Unitree Go2 Robot Dog",
+      "subtitle": "Go2 EDU quadruped with LiDAR",
+      "category": "Robotics & Simulation",
+      "markerName": "LT_ROBOTDOG",
+      "demo": "robotdog",
+      "marker": {
+        "x": -1.0,
+        "y": 1.3,
+        "z": 6.0,
+        "yaw": 0,
+        "surveyed": false
+      },
+      "contentOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0.8
+      },
+      "arriveRadius": 1.8,
+      "safety": "Operate only with staff and in an open area. Keep hands and feet away from the legs and joints: they're strong and fast. Put the robot in its lying-down state before handling it, and never pick it up while it's standing and powered.",
+      "sections": [
+        {
+          "heading": "What it does",
+          "body": "A four-legged research robot that walks over rough terrain, climbs and can be programmed for your own behaviors."
+        },
+        {
+          "heading": "How it works",
+          "body": "High-torque motors in each joint drive a trotting gait. A 360° LiDAR senses the terrain, and an onboard NVIDIA Jetson Orin NX runs navigation and AI. Program it through ROS or the SDK."
+        },
+        {
+          "heading": "Used for",
+          "body": "Terrain navigation, custom programming, AI development and, with an arm attachment, manipulation."
+        }
+      ],
+      "specs": [
+        {
+          "label": "Computer",
+          "value": "NVIDIA Jetson Orin NX (100 TOPS)"
+        },
+        {
+          "label": "Sensing",
+          "value": "360° LiDAR"
+        },
+        {
+          "label": "Program",
+          "value": "ROS / SDK"
+        },
+        {
+          "label": "Options",
+          "value": "Robotic arm expansion"
+        }
+      ],
+      "whoToAsk": "Makerspace staff at the front desk. Access and training rules are in the ADC XR Makerspace Handbook (linked on xr.isye.gatech.edu).",
+      "hasCabinet": false
+    }
+  ],
+  "guidedOrder": [
+    "headsets",
+    "senseglove",
+    "printers",
+    "treadmill",
+    "racing",
+    "robotarm",
+    "turtlebots",
+    "robotdog"
+  ],
+  "waypoints": [],
+  "links": [],
+  "cabinet": {
+    "cabinetWidthIn": 118,
+    "cabinetHeightIn": 56.5,
+    "lockerWidthIn": 16.5,
+    "lockerHeightIn": 10,
+    "rowGapIn": 0.75,
+    "columnGapsIn": [
+      0.75,
+      3.5,
+      0.75,
+      3.5,
+      0.75
+    ],
+    "rows": 5,
+    "cols": 6,
+    "gridOffsetFromMarker": {
+      "x": -1.375,
+      "y": 0.1,
+      "z": 0.01
+    },
+    "lockerAssignmentsVerified": false,
+    "lockers": [
+      {
+        "column": "A",
+        "row": 1,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "B",
+        "row": 1,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "C",
+        "row": 1,
+        "headsetId": "vision_pro",
+        "note": ""
+      },
+      {
+        "column": "D",
+        "row": 1,
+        "headsetId": "galaxy_xr",
+        "note": ""
+      },
+      {
+        "column": "E",
+        "row": 1,
+        "headsetId": "varjo_xr4",
+        "note": ""
+      },
+      {
+        "column": "F",
+        "row": 1,
+        "headsetId": "ipad_pro",
+        "note": ""
+      },
+      {
+        "column": "A",
+        "row": 2,
+        "headsetId": "quest3",
+        "note": ""
+      },
+      {
+        "column": "B",
+        "row": 2,
+        "headsetId": "quest3",
+        "note": ""
+      },
+      {
+        "column": "C",
+        "row": 2,
+        "headsetId": "vision_pro",
+        "note": ""
+      },
+      {
+        "column": "D",
+        "row": 2,
+        "headsetId": "magicleap2",
+        "note": ""
+      },
+      {
+        "column": "E",
+        "row": 2,
+        "headsetId": "rayneo_x3",
+        "note": ""
+      },
+      {
+        "column": "F",
+        "row": 2,
+        "headsetId": "ipad_pro",
+        "note": ""
+      },
+      {
+        "column": "A",
+        "row": 3,
+        "headsetId": "quest3",
+        "note": ""
+      },
+      {
+        "column": "B",
+        "row": 3,
+        "headsetId": "quest3",
+        "note": ""
+      },
+      {
+        "column": "C",
+        "row": 3,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "D",
+        "row": 3,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "E",
+        "row": 3,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "F",
+        "row": 3,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "A",
+        "row": 4,
+        "headsetId": "quest3",
+        "note": ""
+      },
+      {
+        "column": "B",
+        "row": 4,
+        "headsetId": "quest3",
+        "note": ""
+      },
+      {
+        "column": "C",
+        "row": 4,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "D",
+        "row": 4,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "E",
+        "row": 4,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "F",
+        "row": 4,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "A",
+        "row": 5,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "B",
+        "row": 5,
+        "headsetId": "quest3",
+        "note": ""
+      },
+      {
+        "column": "C",
+        "row": 5,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "D",
+        "row": 5,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "E",
+        "row": 5,
+        "headsetId": "",
+        "note": ""
+      },
+      {
+        "column": "F",
+        "row": 5,
+        "headsetId": "",
+        "note": ""
+      }
+    ],
+    "headsets": [
+      {
+        "id": "vision_pro",
+        "name": "Apple Vision Pro",
+        "shortName": "Vision Pro",
+        "type": "Mixed reality headset (visionOS)",
+        "display": "Dual micro-OLED",
+        "fov": "",
+        "tracking": "Eyes, hand gestures and voice",
+        "compute": "Standalone (visionOS)",
+        "bestFor": "Spatial apps, media and visionOS development",
+        "notes": "Spatial audio built in."
+      },
+      {
+        "id": "quest3",
+        "name": "Meta Quest 3",
+        "shortName": "Quest 3",
+        "type": "Standalone mixed reality headset (full-color passthrough)",
+        "display": "",
+        "fov": "",
+        "tracking": "Inside-out; controllers and hands",
+        "compute": "Standalone (Snapdragon XR2 Gen 2)",
+        "bestFor": "VR apps and Unity prototyping",
+        "notes": "No PC or console required."
+      },
+      {
+        "id": "magicleap2",
+        "name": "Magic Leap 2",
+        "shortName": "Magic Leap 2",
+        "type": "Optical see-through AR headset",
+        "display": "See-through optics with Dynamic Dimming",
+        "fov": "~70°",
+        "tracking": "Eyes, hands and voice",
+        "compute": "Separate compute pack",
+        "bestFor": "Enterprise AR and multi-user spatial computing",
+        "notes": ""
+      },
+      {
+        "id": "galaxy_xr",
+        "name": "Samsung Galaxy XR",
+        "shortName": "Galaxy XR",
+        "type": "Mixed reality headset (Android XR)",
+        "display": "Dual 4K micro-OLED",
+        "fov": "",
+        "tracking": "Eyes and hands",
+        "compute": "Standalone (Snapdragon XR2+ Gen 2)",
+        "bestFor": "Android XR apps, media and productivity",
+        "notes": "Gemini AI built in."
+      },
+      {
+        "id": "varjo_xr4",
+        "name": "Varjo XR-4",
+        "shortName": "Varjo XR-4",
+        "type": "High-end mixed reality headset",
+        "display": "Dual 4K × 4K mini-LED",
+        "fov": "120° × 105°",
+        "tracking": "Dual 20 MP cameras, 300k-point LiDAR",
+        "compute": "PC-tethered",
+        "bestFor": "High-fidelity simulation and visualization",
+        "notes": "Focal Edition adds gaze-driven autofocus (up to 51 PPD passthrough)."
+      },
+      {
+        "id": "rayneo_x3",
+        "name": "RayNeo X3 Pro",
+        "shortName": "RayNeo X3",
+        "type": "AR smart glasses",
+        "display": "Dual full-color MicroLED",
+        "fov": "",
+        "tracking": "",
+        "compute": "Standalone glasses",
+        "bestFor": "Hands-free translation, navigation, capture and AI help",
+        "notes": "Google Gemini integration."
+      },
+      {
+        "id": "ipad_pro",
+        "name": "iPad Pro",
+        "shortName": "iPad Pro",
+        "type": "Handheld AR",
+        "display": "Tablet screen + LiDAR scanner",
+        "fov": "Camera view",
+        "tracking": "LiDAR depth, ARKit",
+        "compute": "Standalone (Apple M-series)",
+        "bestFor": "AR app development (like this tour)",
+        "notes": "ARKit and RealityKit support."
+      }
+    ]
+  }
+}

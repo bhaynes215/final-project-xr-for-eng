@@ -14,9 +14,18 @@ namespace LabTour
     /// </summary>
     public class TourUI : MonoBehaviour
     {
+        /// <summary>Draws a small dot wherever the app sees a finger. Handy for checking touch on a new device.</summary>
+        public static bool ShowTouches = true;
+
         LabTourApp app;
         RectTransform safe;
         Rect lastSafe;
+        RectTransform canvasRt;
+        CanvasScaler scaler;
+        bool portrait;
+        bool layoutApplied;
+        RectTransform chooseCard, hudTop, hudRight, beaconRt;
+        readonly List<RectTransform> touchDots = new List<RectTransform>();
 
         GameObject scanScr, chooseScr, pickScr, hudScr, stopsScr, cardScr, completeScr, setupScr, lockerPop;
 
@@ -81,11 +90,13 @@ namespace LabTour
             var canvas = canvasGO.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 50;
-            var scaler = canvasGO.GetComponent<CanvasScaler>();
+            canvasRt = (RectTransform)canvasGO.transform;
+            scaler = canvasGO.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            // "Expand" grows the canvas so the whole reference area always fits on screen, so panels laid out
+            // for an iPad also fit a wide, short iPhone screen. The reference flips with the orientation (ApplyLayout).
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             scaler.referenceResolution = new Vector2(1366, 1024);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
 
             safe = UIKit.Rt("Safe Area", canvasGO.transform);
             UIKit.Stretch(safe);
@@ -101,15 +112,101 @@ namespace LabTour
             BuildComplete();
             BuildSetup();
             BuildToast();
+            BuildTouchDots(canvasGO.transform);
             HideScreens();
+            ApplyLayout(Screen.height > Screen.width);
+        }
+
+        // ──────────────────────────────── orientation ────────────────────────────────
+
+        /// <summary>Landscape is the main layout; portrait re-flows the few pieces that would not fit.</summary>
+        void ApplyLayout(bool isPortrait)
+        {
+            if (layoutApplied && isPortrait == portrait) return;
+            layoutApplied = true;
+            portrait = isPortrait;
+            scaler.referenceResolution = portrait ? new Vector2(1024, 1366) : new Vector2(1366, 1024);
+
+            // Mode choice: docked to the side (landscape) or bottom (portrait) so the middle of the camera view,
+            // where the START sign is, stays visible.
+            if (portrait)
+                UIKit.Place(chooseCard, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 24), new Vector2(960, 620));
+            else
+                UIKit.Place(chooseCard, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24, 0), new Vector2(620, 680));
+
+            // Tour HUD: in portrait the title panel takes the full width and the side buttons move below it.
+            if (portrait)
+            {
+                UIKit.Place(hudTop, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(980, 150));
+                UIKit.Place(hudRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20, -190), new Vector2(190, 240));
+                UIKit.Place(beaconRt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20, -190), new Vector2(190, 70));
+            }
+            else
+            {
+                UIKit.Place(hudTop, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(720, 150));
+                UIKit.Place(hudRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20, -20), new Vector2(190, 240));
+                UIKit.Place(beaconRt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20, -20), new Vector2(190, 70));
+            }
+
+            // Toast sits under the HUD; in portrait that's below the side buttons too.
+            toastBg.rectTransform.anchoredPosition = new Vector2(0, portrait ? -450 : -186);
+
+            if (CardOpen && cardStation != null) SetCardTab(cardTab);
+        }
+
+        // ──────────────────────────────── touch dots ────────────────────────────────
+
+        void BuildTouchDots(Transform canvas)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                var dot = UIKit.Panel(canvas, new Color(1f, 1f, 1f, 0.45f), "Touch Dot", true, false);
+                dot.raycastTarget = false;
+                dot.rectTransform.anchorMin = dot.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                dot.rectTransform.sizeDelta = new Vector2(56, 56);
+                dot.gameObject.SetActive(false);
+                touchDots.Add(dot.rectTransform);
+            }
+        }
+
+        void UpdateTouchDots()
+        {
+            var ts = UnityEngine.InputSystem.Touchscreen.current;
+            int used = 0;
+            if (ShowTouches && ts != null)
+            {
+                foreach (var t in ts.touches)
+                {
+                    if (used >= touchDots.Count) break;
+                    if (!t.press.isPressed) continue;
+                    if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, t.position.ReadValue(), null, out var local))
+                    {
+                        var d = touchDots[used++];
+                        d.anchoredPosition = local;
+                        d.SetAsLastSibling();
+                        d.gameObject.SetActive(true);
+                    }
+                }
+            }
+            for (int i = used; i < touchDots.Count; i++)
+                if (touchDots[i].gameObject.activeSelf) touchDots[i].gameObject.SetActive(false);
         }
 
         static void EnsureEventSystem()
         {
-            if (FindAnyObjectByType<EventSystem>() != null) return;
-            var es = new GameObject("EventSystem", typeof(EventSystem));
-            var mod = es.AddComponent<InputSystemUIInputModule>();
-            mod.AssignDefaultActions();
+            var es = FindAnyObjectByType<EventSystem>();
+            if (es == null) es = new GameObject("EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
+
+            // Only one input module may drive the EventSystem. On device the stock InputSystemUIInputModule saw the
+            // touches but never pressed a button, so swap every other module for the tour's own TapInputModule.
+            foreach (var other in es.GetComponents<BaseInputModule>())
+            {
+                if (other is TapInputModule) continue;
+                other.enabled = false;   // takes effect now; Destroy only happens at the end of the frame
+                Destroy(other);
+            }
+            if (es.GetComponent<TapInputModule>() == null) es.gameObject.AddComponent<TapInputModule>();
+            es.UpdateModules();
         }
 
         void ApplySafeArea()
@@ -173,9 +270,9 @@ namespace LabTour
         void BuildChoose()
         {
             chooseScr = Screen_("Choose Screen");
-            Scrim(chooseScr.transform);
+            // No scrim: the camera view stays clear so the START sign can still be seen and re-scanned.
             var card = UIKit.Panel(chooseScr.transform, UIKit.Card, "Card");
-            UIKit.Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780, 560));
+            chooseCard = card.rectTransform;   // positioned by ApplyLayout
             UIKit.VStack(card, 18, 40);
             UIKit.Label(card.transform, "You're lined up with the lab", 40, UIKit.TextMain, FontStyles.Bold);
             UIKit.Label(card.transform, "How would you like to explore?", 27, UIKit.TextDim);
@@ -213,21 +310,21 @@ namespace LabTour
             hudScr = Screen_("Tour HUD");
 
             var top = UIKit.Panel(hudScr.transform, new Color(UIKit.Card.r, UIKit.Card.g, UIKit.Card.b, 0.94f), "Next Stop");
-            UIKit.Place(top.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(720, 150));
+            hudTop = top.rectTransform;   // positioned by ApplyLayout
             UIKit.VStack(top, 2, 22, TextAnchor.UpperCenter);
             hudStop = UIKit.Label(top.transform, "", 21, UIKit.Bright, FontStyles.Bold, TextAlignmentOptions.Center);
             hudTitle = UIKit.Label(top.transform, "", 38, UIKit.TextMain, FontStyles.Bold, TextAlignmentOptions.Center);
             hudStatus = UIKit.Label(top.transform, "", 24, UIKit.TextDim, FontStyles.Normal, TextAlignmentOptions.Center);
 
             var right = UIKit.Rt("Tour Buttons", hudScr.transform);
-            UIKit.Place(right, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20, -20), new Vector2(190, 240));
+            hudRight = right;   // positioned by ApplyLayout
             UIKit.VStack(right, 10);
             UIKit.LE(UIKit.Btn(right, "Stops", () => app.ShowStops(), UIKit.Card2, UIKit.TextMain, 23), 70);
             UIKit.LE(UIKit.Btn(right, "Realign", () => app.Realign(), UIKit.Card2, UIKit.TextMain, 23), 70);
             UIKit.LE(UIKit.Btn(right, "End tour", () => app.EndTour(), UIKit.Danger, Color.white, 23), 70);
 
             beaconBtn = UIKit.Btn(hudScr.transform, "Sound: on", () => app.ToggleBeacon(), UIKit.Card2, UIKit.TextMain, 22);
-            UIKit.Place((RectTransform)beaconBtn.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20, -20), new Vector2(190, 70));
+            beaconRt = (RectTransform)beaconBtn.transform;   // positioned by ApplyLayout
 
             var hint = UIKit.Panel(hudScr.transform, new Color(UIKit.Card.r, UIKit.Card.g, UIKit.Card.b, 0.9f), "Hint");
             UIKit.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 150), new Vector2(760, 64));
@@ -263,7 +360,7 @@ namespace LabTour
         void BuildLockerPopup()
         {
             var pop = UIKit.Panel(safe, UIKit.Card, "Locker Popup");
-            UIKit.Place(pop.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(24, 24), new Vector2(560, 300));
+            UIKit.Place(pop.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(24, 150), new Vector2(560, 300));   // above the "Show info / Next stop" bar
             UIKit.VStack(pop, 8, 26);
             popTitle = UIKit.Label(pop.transform, "", 34, UIKit.TextMain, FontStyles.Bold);
             popBody = UIKit.Label(pop.transform, "", 23, UIKit.TextDim);
@@ -569,13 +666,29 @@ namespace LabTour
         void BuildOverviewTab()
         {
             var st = cardStation;
-            var row = UIKit.Rt("Overview", cardBody);
-            UIKit.Stretch(row);
-            UIKit.HStack(row, 28, 0, TextAnchor.UpperLeft).childForceExpandHeight = true;
+            RectTransform left, right;
+            if (portrait)
+            {
+                // One scrolling column: safety first, then the animation, then everything else.
+                var col = UIKit.Scroll(cardBody, "Overview", 18);
+                UIKit.Stretch((RectTransform)col.parent.parent);
+                left = right = col;
+                AddSafety(right, st);
+            }
+            else
+            {
+                var row = UIKit.Rt("Overview", cardBody);
+                UIKit.Stretch(row);
+                UIKit.HStack(row, 28, 0, TextAnchor.UpperLeft).childForceExpandHeight = true;
+                // Left: animation + quick specs.
+                left = UIKit.Scroll(row, "Left", 14);
+                UIKit.LE(left.parent.parent.GetComponent<RectTransform>(), -1, 540);
+                // Right: safety first, then the rest.
+                right = UIKit.Scroll(row, "Right", 18);
+                UIKit.LE(right.parent.parent.GetComponent<RectTransform>(), -1, -1, 1);
+                AddSafety(right, st);
+            }
 
-            // Left: animation + quick specs.
-            var left = UIKit.Scroll(row, "Left", 14);
-            UIKit.LE(left.parent.parent.GetComponent<RectTransform>(), -1, 540);
             var frame = UIKit.Panel(left, UIKit.Card2, "Animation");
             UIKit.LE(frame, 358);
             var raw = UIKit.Rt("Demo", frame.transform).gameObject.AddComponent<RawImage>();
@@ -599,16 +712,6 @@ namespace LabTour
                 }
             }
 
-            // Right: safety first, then the rest.
-            var right = UIKit.Scroll(row, "Right", 18);
-            UIKit.LE(right.parent.parent.GetComponent<RectTransform>(), -1, -1, 1);
-            if (!string.IsNullOrEmpty(st.safety))
-            {
-                var safety = UIKit.Panel(right, UIKit.Safety, "Safety");
-                UIKit.VStack(safety, 6, 24);
-                UIKit.Label(safety.transform, "SAFETY FIRST", 22, UIKit.Dark, FontStyles.Bold);
-                UIKit.Label(safety.transform, st.safety, 26, UIKit.Dark);
-            }
             foreach (var sec in st.sections)
             {
                 UIKit.Label(right, sec.heading, 30, UIKit.Bright, FontStyles.Bold);
@@ -626,12 +729,33 @@ namespace LabTour
             }
         }
 
+        static void AddSafety(Transform parent, Station st)
+        {
+            if (string.IsNullOrEmpty(st.safety)) return;
+            var safety = UIKit.Panel(parent, UIKit.Safety, "Safety");
+            UIKit.VStack(safety, 6, 24);
+            UIKit.Label(safety.transform, "SAFETY FIRST", 22, UIKit.Dark, FontStyles.Bold);
+            UIKit.Label(safety.transform, st.safety, 26, UIKit.Dark);
+        }
+
         void BuildLockerTab()
         {
             var cab = app.Data.cabinet;
-            var row = UIKit.Rt("Lockers", cardBody);
-            UIKit.Stretch(row);
-            UIKit.HStack(row, 28, 0, TextAnchor.UpperLeft).childForceExpandHeight = true;
+            Transform row;
+            if (portrait)
+            {
+                // Map on top, details underneath, all in one scrolling column.
+                var col = UIKit.Scroll(cardBody, "Lockers", 20);
+                UIKit.Stretch((RectTransform)col.parent.parent);
+                row = col;
+            }
+            else
+            {
+                var r = UIKit.Rt("Lockers", cardBody);
+                UIKit.Stretch(r);
+                UIKit.HStack(r, 28, 0, TextAnchor.UpperLeft).childForceExpandHeight = true;
+                row = r;
+            }
 
             var left = UIKit.Rt("Map", row);
             UIKit.VStack(left, 12);
@@ -676,7 +800,7 @@ namespace LabTour
 
             var detail = UIKit.Panel(row, UIKit.Card, "Detail");
             UIKit.VStack(detail, 10, 26);
-            UIKit.LE(detail, -1, 400);
+            UIKit.LE(detail, -1, portrait ? -1 : 400);
             if (string.IsNullOrEmpty(selLocker))
             {
                 UIKit.Label(detail.transform, "Tap a locker", 34, UIKit.TextMain, FontStyles.Bold);
@@ -724,7 +848,7 @@ namespace LabTour
                 "<b>Optical AR</b> (see-through lenses or glasses) puts content over what you see directly.  " +
                 "<b>Handheld AR</b> uses a tablet or phone screen — like this tour.", 22, UIKit.TextMain);
 
-            const int perRow = 3;
+            int perRow = portrait ? 1 : 3;
             HorizontalLayoutGroup current = null;
             for (int i = 0; i < cab.headsets.Count; i++)
             {
@@ -761,6 +885,8 @@ namespace LabTour
         void Update()
         {
             ApplySafeArea();
+            ApplyLayout(Screen.height > Screen.width);
+            UpdateTouchDots();
 
             if (scanScr.activeSelf && reticle != null)
             {

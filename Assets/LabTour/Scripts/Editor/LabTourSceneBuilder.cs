@@ -98,8 +98,7 @@ namespace LabTour.EditorTools
 
             // Event system for the touch UI.
             var es = new GameObject("EventSystem", typeof(EventSystem));
-            var module = es.AddComponent<InputSystemUIInputModule>();
-            module.AssignDefaultActions();
+            es.AddComponent<TapInputModule>();
 
             // The app.
             var appGO = new GameObject("Lab Tour App");
@@ -232,9 +231,9 @@ namespace LabTour.EditorTools
 
         static void ConfigurePlayer()
         {
-            // iPad, landscape only (the info card and HUD are laid out for it).
+            // Landscape first (the UI is designed for it), portrait allowed (TourUI re-flows for it).
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
-            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortrait = true;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;

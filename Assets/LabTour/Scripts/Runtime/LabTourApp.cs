@@ -65,7 +65,17 @@ namespace LabTour
         void Start()
         {
             Application.targetFrameRate = 60;
+
+            // Landscape first, but let the phone rotate into portrait too (never upside-down portrait:
+            // iPhones with a notch / Dynamic Island don't support it).
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.autorotateToPortrait = true;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+
             cam = arCamera != null ? arCamera : Camera.main;
+            DisableUnusedXRInteraction();
             if (cam != null) cam.cullingMask &= ~(1 << DemoStage.Layer);
 
             Data = TourDataStore.Load();
@@ -97,6 +107,22 @@ namespace LabTour
                 ui.Toast("No image tracking found. In Unity, run Lab Tour > Build Lab Tour Scene.", 8f, UIKit.Danger);
             else if (imageManager.referenceLibrary == null)
                 ui.Toast("Marker library missing. In Unity, run Lab Tour > Build Lab Tour Scene again.", 8f, UIKit.Danger);
+        }
+
+        /// <summary>
+        /// The AR rig prefab from the XR Interaction Toolkit sample ships a touch-driven "Screen Space Ray Interactor"
+        /// (plus plane visuals) for placing objects. The tour doesn't use it, and it competes with the UI for
+        /// every finger on the screen, so switch it off.
+        /// </summary>
+        void DisableUnusedXRInteraction()
+        {
+            if (cam == null) return;
+            var rig = cam.transform.root;
+            foreach (var t in rig.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("Screen Space Ray Interactor"))
+                    t.gameObject.SetActive(false);
+            foreach (var pm in rig.GetComponentsInChildren<ARPlaneManager>(true))
+                pm.enabled = false;
         }
 
         void Update()
@@ -131,6 +157,9 @@ namespace LabTour
                 GoChoose();
                 return;
             }
+            // Only mention re-alignment while walking; on the menus it would just repeat every few seconds
+            // while the sign is in view and cover the menu text.
+            if (State != Mode.Tour && State != Mode.Roam) return;
             var st = Data.FindByMarker(markerName);
             ui.Toast(st != null ? $"Fine-tuned alignment at {st.title}" : "Realigned with the START sign", 2f, UIKit.Card3);
         }

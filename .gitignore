@@ -33,6 +33,10 @@
 *.app
 /[Xx]code*/
 
+# Local Unity Build Profiles
+/Assets/Settings/Build Profiles/
+/Assets/Settings/Build Profiles.meta
+
 # Crash reports
 sysinfo.txt
 crashlytics-build.properties

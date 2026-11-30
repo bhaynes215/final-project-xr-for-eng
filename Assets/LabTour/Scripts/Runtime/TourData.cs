@@ -82,6 +82,14 @@ namespace LabTour
     [Serializable] public class Waypoint { public string id; public float x, z; public Vector3 Position => new Vector3(x, 0f, z); }
     [Serializable] public class Link { public string a, b; }
 
+    /// <summary>Outline of a table (or any obstacle) on the floor plan: x = lab x, y = lab z, meters.</summary>
+    [Serializable]
+    public class TableShape
+    {
+        public List<Vector2> corners = new List<Vector2>();
+        [Tooltip("Height of the table top, meters.")] public float height = 0.74f;
+    }
+
     [Serializable]
     public class Headset
     {
@@ -108,8 +116,10 @@ namespace LabTour
         public List<float> columnGapsIn = new List<float> { 0.75f, 3.5f, 0.75f, 3.5f, 0.75f };
         public int rows = 5;
         public int cols = 6;
-        [Tooltip("Bottom-left corner of the bottom-left locker, measured from the cabinet sign (x = your right, y = up, z = toward you), meters.")]
-        public Vector3 gridOffsetFromMarker = new Vector3(-1.375f, 0.10f, 0.01f);
+        [Tooltip("Cabinet sign: inches from the cabinet's RIGHT edge to the CENTER of the QR code.")]
+        public float signFromRightIn = 0.863f;
+        [Tooltip("Cabinet sign: inches from the cabinet's TOP edge to the CENTER of the QR code.")]
+        public float signFromTopIn = 0.863f;
         public bool lockerAssignmentsVerified;
         public List<Locker> lockers = new List<Locker>();
         public List<Headset> headsets = new List<Headset>();
@@ -125,6 +135,18 @@ namespace LabTour
                 return w;
             }
         }
+
+        /// <summary>From the sign (top-right corner of the cabinet) to the cabinet's left edge, meters.</summary>
+        public float SignToLeftEdge => (cabinetWidthIn - signFromRightIn) * Inch;
+
+        /// <summary>
+        /// Bottom-left corner of the bottom-left locker, from the sign (x = your right, y = up, z = toward you), meters.
+        /// The locker grid is centered on the cabinet front.
+        /// </summary>
+        public Vector3 GridOffset => new Vector3(
+            (signFromRightIn - cabinetWidthIn + (cabinetWidthIn - GridWidthIn) * 0.5f) * Inch,
+            (signFromTopIn - cabinetHeightIn + (cabinetHeightIn - GridHeightIn) * 0.5f) * Inch,
+            0.01f);
 
         public float GridHeightIn => rows * lockerHeightIn + (rows - 1) * rowGapIn;
 
@@ -146,7 +168,7 @@ namespace LabTour
         {
             float cx = ColumnLeftIn(col) + lockerWidthIn * 0.5f;
             float cy = RowBottomIn(row) + lockerHeightIn * 0.5f;
-            return gridOffsetFromMarker + new Vector3(cx * Inch, cy * Inch, 0f);
+            return GridOffset + new Vector3(cx * Inch, cy * Inch, 0f);
         }
 
         public Locker Find(int row, int col)
@@ -170,13 +192,15 @@ namespace LabTour
     public class TourData
     {
         public string tourName = "XR Makerspace Tour";
-        public float markerSizeMeters = 0.15f;
+        public float markerSizeMeters = 0.03175f;
         public string startMarkerName = "LT_START";
         public MarkerPose startMarker = new MarkerPose { y = 1.3f, surveyed = true };
         public List<Station> stations = new List<Station>();
         public List<string> guidedOrder = new List<string>();
         public List<Waypoint> waypoints = new List<Waypoint>();
         public List<Link> links = new List<Link>();
+        public List<TableShape> tables = new List<TableShape>();
+        [NonSerialized] public bool floorSet;   // START's height above the floor was measured in setup
         public Cabinet cabinet = new Cabinet();
 
         public Station Find(string id)
@@ -197,6 +221,7 @@ namespace LabTour
             guidedOrder ??= new List<string>();
             waypoints ??= new List<Waypoint>();
             links ??= new List<Link>();
+            tables ??= new List<TableShape>();
             cabinet ??= new Cabinet();
             startMarker ??= new MarkerPose { y = 1.3f };
             startMarker.surveyed = true;
@@ -213,6 +238,8 @@ namespace LabTour
         public void ApplyLayout(LayoutFile layout)
         {
             if (layout == null) return;
+            floorSet = layout.startHeight != 0f;
+            if (floorSet) startMarker.y = layout.startHeight;
             if (layout.stations != null)
                 foreach (var sp in layout.stations)
                 {
@@ -221,6 +248,7 @@ namespace LabTour
                 }
             if (layout.waypoints != null) waypoints = new List<Waypoint>(layout.waypoints);
             if (layout.links != null) links = new List<Link>(layout.links);
+            tables = layout.tables != null ? new List<TableShape>(layout.tables) : new List<TableShape>();
         }
     }
 
@@ -232,9 +260,11 @@ namespace LabTour
     {
         public int version = 1;
         public string savedAt;
+        public float startHeight;   // START sign center above the floor, meters (0 = not measured)
         public List<StationPose> stations = new List<StationPose>();
         public List<Waypoint> waypoints = new List<Waypoint>();
         public List<Link> links = new List<Link>();
+        public List<TableShape> tables = new List<TableShape>();
     }
 
     public static class TourDataStore
@@ -244,6 +274,22 @@ namespace LabTour
 
         public static string SavedLayoutPath => Path.Combine(Application.persistentDataPath, "lab_layout.json");
         public static string LayoutSource { get; private set; } = "placeholder positions";
+        static string savedAt = "";   // when the layout in use was made (yyyy-MM-dd HH:mm, so it sorts as text)
+
+        static LayoutFile ReadDevice()
+        {
+            try { if (File.Exists(SavedLayoutPath)) return JsonUtility.FromJson<LayoutFile>(File.ReadAllText(SavedLayoutPath)); }
+            catch (Exception e) { Debug.LogWarning("[LabTour] Could not read saved layout: " + e.Message); }
+            return null;
+        }
+
+        static LayoutFile ReadProject()
+        {
+            var lt = Resources.Load<TextAsset>(LayoutResource);
+            if (lt == null || string.IsNullOrWhiteSpace(lt.text) || !lt.text.Contains("stations")) return null;
+            try { return JsonUtility.FromJson<LayoutFile>(lt.text); }
+            catch (Exception e) { Debug.LogWarning("[LabTour] lab_layout.json could not be read: " + e.Message); return null; }
+        }
 
         public static TourData Load()
         {
@@ -257,27 +303,12 @@ namespace LabTour
             else data = JsonUtility.FromJson<TourData>(ta.text) ?? new TourData();
             data.Normalize();
 
-            LayoutFile layout = null;
-            LayoutSource = "placeholder positions";
-            try
-            {
-                if (File.Exists(SavedLayoutPath))
-                {
-                    layout = JsonUtility.FromJson<LayoutFile>(File.ReadAllText(SavedLayoutPath));
-                    if (layout != null) LayoutSource = "layout saved on this device";
-                }
-            }
-            catch (Exception e) { Debug.LogWarning("[LabTour] Could not read saved layout: " + e.Message); }
-
-            if (layout == null)
-            {
-                var lt = Resources.Load<TextAsset>(LayoutResource);
-                if (lt != null && !string.IsNullOrWhiteSpace(lt.text) && lt.text.Contains("stations"))
-                {
-                    layout = JsonUtility.FromJson<LayoutFile>(lt.text);
-                    if (layout != null) LayoutSource = "project layout file (lab_layout.json)";
-                }
-            }
+            // Use whichever layout is newer: the one saved on this device or the one shipped in the project.
+            LayoutFile device = ReadDevice(), project = ReadProject();
+            bool useProject = project != null && (device == null || string.CompareOrdinal(project.savedAt ?? "", device.savedAt ?? "") > 0);
+            var layout = useProject ? project : device;
+            LayoutSource = layout == null ? "placeholder positions" : useProject ? "project layout file (lab_layout.json)" : "layout saved on this device";
+            savedAt = layout?.savedAt ?? "";
             data.ApplyLayout(layout);
             return data;
         }
@@ -285,6 +316,8 @@ namespace LabTour
         public static LayoutFile BuildLayout(TourData data)
         {
             var f = new LayoutFile { savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm") };
+            f.tables.AddRange(data.tables);
+            if (data.floorSet) f.startHeight = data.startMarker.y;
             foreach (var s in data.stations) f.stations.Add(new StationPose { id = s.id, marker = s.marker.Clone() });
             f.waypoints.AddRange(data.waypoints);
             f.links.AddRange(data.links);
@@ -293,11 +326,16 @@ namespace LabTour
 
         public static string LayoutJson(TourData data) => JsonUtility.ToJson(BuildLayout(data), true);
 
-        public static bool Save(TourData data)
+        /// <param name="newVersion">False for small automatic additions during a tour: keeps the layout's date, so they
+        /// can't make an old layout outrank a newer one shipped with the app.</param>
+        public static bool Save(TourData data, bool newVersion = true)
         {
             try
             {
-                File.WriteAllText(SavedLayoutPath, LayoutJson(data));
+                var f = BuildLayout(data);
+                if (!newVersion) f.savedAt = savedAt;
+                File.WriteAllText(SavedLayoutPath, JsonUtility.ToJson(f, true));
+                savedAt = f.savedAt;
                 LayoutSource = "layout saved on this device";
                 return true;
             }

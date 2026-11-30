@@ -10,7 +10,7 @@ namespace LabTour
     public class Wayfinder : MonoBehaviour
     {
         public bool Active;
-        public float advanceRadius = 1.0f;
+        public float advanceRadius = 0.6f;   // small, so the trail doesn't cut corners
         public float crumbSpacing = 0.7f;
         public int maxCrumbs = 16;
 

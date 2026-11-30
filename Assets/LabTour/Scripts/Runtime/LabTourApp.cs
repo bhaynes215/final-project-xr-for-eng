@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -55,10 +54,8 @@ namespace LabTour
         float replanTimer;
         Station cardStation;
 
-        // Setup mode bookkeeping.
-        string lastNode;
-        readonly List<string> droppedWaypoints = new List<string>();
-        float setupStatusTimer;
+        /// <summary>Guided mapping of the lab.</summary>
+        public LabSetup Setup { get; private set; }
 
         // ───────────────────────────────── lifecycle ─────────────────────────────────
 
@@ -82,7 +79,9 @@ namespace LabTour
             var mats = new LabMaterials(litMaterial, transparentMaterial);
 
             anchor = gameObject.AddComponent<LabAnchoring>();
-            anchor.Init(Data, imageManager, cam, () => SetupMode);
+            anchor.Init(Data, imageManager, cam);
+            gameObject.AddComponent<QrScanner>().Init(anchor, cam, Data.markerSizeMeters);
+            if (QrScanner.Supported && imageManager != null) imageManager.enabled = false;   // the QR reader replaces image tracking
             anchor.Anchored += OnAnchored;
             anchor.StationSurveyed += OnSurveyed;
             graph.Rebuild(Data);
@@ -95,6 +94,7 @@ namespace LabTour
             fx.Init(cam);
             demo = new GameObject("Demo Stage").AddComponent<DemoStage>();
             demo.Init(mats);
+            Setup = new LabSetup(Data, anchor, graph, cam, (m, s, c) => ui.Toast(m, s, c), () => fx.Click());
             ui = gameObject.AddComponent<TourUI>();
             ui.Init(this);
 
@@ -130,11 +130,11 @@ namespace LabTour
             if (anchor == null) return;
             UpdateTourOrRoam();
             HandleTaps();
-            if (SetupMode)
-            {
-                setupStatusTimer -= Time.deltaTime;
-                if (setupStatusTimer <= 0f) { setupStatusTimer = 0.4f; ui.SetSetupStatus(BuildSetupStatus()); }
-            }
+            if (ui.ScanVisible) ui.SetScanHint(anchor.ScanHint());
+            if (SetupMode) Setup.Update(Time.deltaTime);
+            if (SetupMode && Setup.Current == LabSetup.Step.Scan && !ui.ScanVisible) ui.ShowScan(true);
+            world.HideStations = SetupMode;
+            world.Setup = SetupMode ? Setup : null;
             world.ShowGizmos = SetupMode && anchor.IsAnchored;
         }
 
@@ -145,10 +145,9 @@ namespace LabTour
             fx.Click();
             if (SetupMode)
             {
-                if (lastNode == null) lastNode = "start";
                 ui.ShowNone();
                 ui.ShowSetup(true);
-                ui.Toast(markerName == Data.startMarkerName ? "Found the START sign. Now scan each station's sign." : "Realigned", 2.6f);
+                ui.Toast(markerName == Data.startMarkerName ? "Aligned with the START sign" : "Realigned", 1.6f, UIKit.Card3);
                 return;
             }
             if (State == Mode.Scan)
@@ -169,14 +168,13 @@ namespace LabTour
             graph.Rebuild(Data);
             if (SetupMode)
             {
-                if (lastNode != null && lastNode != st.id) AddLink(lastNode, st.id);
-                lastNode = st.id;
-                ui.Toast($"Recorded {st.title}", 2.2f);
+                Setup.OnSurveyed(st);
+                fx.Haptic();
                 fx.Click();
             }
             else
             {
-                TourDataStore.Save(Data);   // remember it for next time
+                TourDataStore.Save(Data, false);   // remember it for next time
                 ui.Toast($"Learned where {st.title} is", 2.2f, UIKit.Card3);
             }
         }
@@ -527,126 +525,26 @@ namespace LabTour
         {
             fx.Click();
             SetupMode = true;
+            Setup.Begin();
             ui.ShowSetup(true);
-            if (anchor.IsAnchored)
-            {
-                lastNode ??= "start";
-                ui.ShowNone();
-            }
-            else ui.ShowScan(true);
-            ui.Toast("Setup mode: scan START, then every station sign", 3f, UIKit.Card3);
+            ui.ShowScan(true);
         }
 
         public void ExitSetup()
         {
             fx.Click();
             SetupMode = false;
+            ui.Toast("", 0f);
+            Setup.End();
+            graph.Rebuild(Data);
             ui.ShowSetup(false);
             if (anchor.IsAnchored) GoChoose();
             else GoScan();
         }
 
-        public void DropWaypoint()
+        void OnApplicationPause(bool paused)
         {
-            if (!anchor.IsAnchored) { ui.Toast("Scan the START sign first", 2f, UIKit.Danger); return; }
-            int n = 1;
-            while (Data.waypoints.Exists(w => w.id == "wp" + n)) n++;
-            var me = anchor.CameraLab;
-            var wp = new Waypoint { id = "wp" + n, x = me.x, z = me.z };
-            Data.waypoints.Add(wp);
-            droppedWaypoints.Add(wp.id);
-            if (lastNode != null) AddLink(lastNode, wp.id);
-            lastNode = wp.id;
-            graph.Rebuild(Data);
-            fx.Click();
-            ui.Toast($"Waypoint {wp.id} dropped", 1.6f);
-        }
-
-        public void BranchFromNearest()
-        {
-            if (!anchor.IsAnchored) return;
-            graph.Rebuild(Data);
-            lastNode = graph.Nearest(anchor.CameraLab, false);
-            fx.Click();
-            ui.Toast($"Next waypoint will connect to {NodeLabel(lastNode)}", 2.4f, UIKit.Card3);
-        }
-
-        public void UndoWaypoint()
-        {
-            if (droppedWaypoints.Count == 0) { ui.Toast("Nothing to undo", 1.5f, UIKit.Card3); return; }
-            string id = droppedWaypoints[droppedWaypoints.Count - 1];
-            droppedWaypoints.RemoveAt(droppedWaypoints.Count - 1);
-            Data.waypoints.RemoveAll(w => w.id == id);
-            Data.links.RemoveAll(l => l.a == id || l.b == id);
-            lastNode = droppedWaypoints.Count > 0 ? droppedWaypoints[droppedWaypoints.Count - 1] : "start";
-            graph.Rebuild(Data);
-            fx.Click();
-            ui.Toast($"Removed {id}", 1.5f, UIKit.Card3);
-        }
-
-        public void ClearWaypoints()
-        {
-            Data.waypoints.Clear();
-            Data.links.Clear();
-            droppedWaypoints.Clear();
-            lastNode = anchor.IsAnchored ? "start" : null;
-            graph.Rebuild(Data);
-            fx.Click();
-            ui.Toast("All waypoints cleared", 1.8f, UIKit.Card3);
-        }
-
-        public void SaveLayout()
-        {
-            bool ok = TourDataStore.Save(Data);
-            ui.Toast(ok ? "Layout saved on this iPad" : "Save failed", 2.4f, ok ? UIKit.Good : UIKit.Danger);
-        }
-
-        public void CopyLayout()
-        {
-            GUIUtility.systemCopyBuffer = TourDataStore.LayoutJson(Data);
-            ui.Toast("Copied. Paste into Assets/LabTour/Resources/LabTour/lab_layout.json", 4f);
-        }
-
-        public void DeleteSavedLayout()
-        {
-            TourDataStore.DeleteSaved();
-            ui.Toast("Saved layout deleted. Restart the app to load the project layout.", 4f, UIKit.Card3);
-        }
-
-        void AddLink(string a, string b)
-        {
-            if (a == b) return;
-            foreach (var l in Data.links)
-                if ((l.a == a && l.b == b) || (l.a == b && l.b == a)) return;
-            Data.links.Add(new Link { a = a, b = b });
-            graph.Rebuild(Data);
-        }
-
-        string NodeLabel(string id)
-        {
-            if (id == null) return "nothing";
-            if (id == "start") return "START";
-            var st = Data.Find(id);
-            return st != null ? st.title : id;
-        }
-
-        string BuildSetupStatus()
-        {
-            var sb = new StringBuilder();
-            sb.AppendLine(anchor.IsAnchored ? "<color=#7CCB93>Aligned</color> (" + NodeLabel(Data.FindByMarker(anchor.LastAnchorMarker)?.id ?? "start") + ")" : "<color=#FFC425>Not aligned yet: scan START</color>");
-            sb.AppendLine($"Layout: {TourDataStore.LayoutSource}");
-            sb.AppendLine();
-            int done = 0;
-            foreach (var s in Data.stations) if (s.marker.surveyed) done++;
-            sb.AppendLine($"<b>Station signs recorded: {done}/{Data.stations.Count}</b>");
-            foreach (var s in Data.stations)
-                sb.AppendLine((s.marker.surveyed ? "<color=#7CCB93>[x]</color> " : "<color=#6B7280>[ ]</color> ") + s.title);
-            sb.AppendLine();
-            sb.AppendLine($"<b>Waypoints:</b> {Data.waypoints.Count}   <b>Links:</b> {Data.links.Count}");
-            sb.AppendLine($"Next waypoint connects to: {NodeLabel(lastNode)}");
-            sb.AppendLine();
-            sb.Append("<size=90%>Walk the aisles and drop a waypoint at every corner. Scan each station sign as you reach it. Then Save.</size>");
-            return sb.ToString();
+            if (paused && SetupMode) Setup.SaveIfDirty();
         }
     }
 }

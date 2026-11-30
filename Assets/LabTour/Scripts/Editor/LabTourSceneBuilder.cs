@@ -123,7 +123,7 @@ namespace LabTour.EditorTools
         [MenuItem("Lab Tour/Open Printable Signs Folder", priority = 20)]
         public static void RevealMarkers()
         {
-            var pdf = MarkersDir + "/LabTour_Signs_Print.pdf";
+            var pdf = MarkersDir + "/Waypoint_QR_Codes_1.25in.pdf";
             EditorUtility.RevealInFinder(File.Exists(pdf) ? pdf : MarkersDir);
         }
 

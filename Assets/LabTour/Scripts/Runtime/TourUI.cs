@@ -27,11 +27,11 @@ namespace LabTour
         RectTransform chooseCard, hudTop, hudRight, beaconRt;
         readonly List<RectTransform> touchDots = new List<RectTransform>();
 
-        GameObject scanScr, chooseScr, pickScr, hudScr, stopsScr, cardScr, completeScr, setupScr, lockerPop;
+        GameObject scanScr, chooseScr, pickScr, hudScr, stopsScr, cardScr, completeScr, lockerPop;
 
-        TextMeshProUGUI scanTitle, scanBody;
+        TextMeshProUGUI scanTitle, scanBody, scanHint;
         RectTransform reticle;
-        GameObject simBtn, setupBtn;
+        GameObject simBtn, setupBtn, scanPrompt;
 
         RectTransform pickList;
         Button pickStart;
@@ -62,7 +62,7 @@ namespace LabTour
         float toastUntil;
 
         TextMeshProUGUI completeText;
-        TextMeshProUGUI setupStatus;
+        SetupScreen setupScreen;
         TextMeshProUGUI popTitle, popBody;
 
         public bool CardOpen => cardScr != null && cardScr.activeSelf;
@@ -130,9 +130,9 @@ namespace LabTour
             // Mode choice: docked to the side (landscape) or bottom (portrait) so the middle of the camera view,
             // where the START sign is, stays visible.
             if (portrait)
-                UIKit.Place(chooseCard, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 24), new Vector2(960, 620));
+                UIKit.Place(chooseCard, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 24), new Vector2(960, 570));
             else
-                UIKit.Place(chooseCard, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24, 0), new Vector2(620, 680));
+                UIKit.Place(chooseCard, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-24, 0), new Vector2(620, 570));
 
             // Tour HUD: in portrait the title panel takes the full width and the side buttons move below it.
             if (portrait)
@@ -148,10 +148,24 @@ namespace LabTour
                 UIKit.Place(beaconRt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(20, -20), new Vector2(190, 70));
             }
 
-            // Toast sits under the HUD; in portrait that's below the side buttons too.
-            toastBg.rectTransform.anchoredPosition = new Vector2(0, portrait ? -450 : -186);
+            setupScreen.Layout(portrait);
 
             if (CardOpen && cardStation != null) SetCardTab(cardTab);
+        }
+
+        /// <summary>Keeps messages clear of whatever panels are on screen.</summary>
+        void PlaceToast()
+        {
+            if (setupScreen.Visible)
+            {
+                // Between the two setup panels (landscape) or in the gap below the map (portrait).
+                float gap = safe.rect.width - 2f * 490f;
+                UIKit.Place(toastBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0, portrait ? -512 : -24), new Vector2(portrait ? 760 : Mathf.Clamp(gap, 330f, 760f), portrait || gap > 600f ? 84 : 150));
+            }
+            else
+                UIKit.Place(toastBg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0, portrait ? -450 : -186), new Vector2(760, 76));
         }
 
         // ──────────────────────────────── touch dots ────────────────────────────────
@@ -240,6 +254,7 @@ namespace LabTour
             var card = UIKit.Panel(scanScr.transform, UIKit.Card, "Prompt");
             UIKit.Place(card.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -28), new Vector2(900, 190));
             UIKit.VStack(card, 10, 30);
+            scanPrompt = card.gameObject;
             scanTitle = UIKit.Label(card.transform, "Waypoint · XR Makerspace Tour", 40, UIKit.TextMain, FontStyles.Bold);
             scanBody = UIKit.Label(card.transform, "", 27, UIKit.TextDim);
 
@@ -253,7 +268,8 @@ namespace LabTour
                 var v = UIKit.Panel(reticle, UIKit.Bright, "Corner", true, true);
                 UIKit.Place(v.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(sx * 188, sy * 160), new Vector2(12, 76));
             }
-            var tip = UIKit.Label(reticle, "Fit the sign inside the frame", 24, Color.white, FontStyles.Bold, TextAlignmentOptions.Center);
+            var tip = UIKit.Label(reticle, "Hold the phone about a foot from the code", 24, Color.white, FontStyles.Bold, TextAlignmentOptions.Center);
+            scanHint = tip;
             UIKit.Place(tip.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0, -24), new Vector2(600, 40));
 
             var row = UIKit.Rt("Buttons", scanScr.transform);
@@ -262,8 +278,8 @@ namespace LabTour
             var sim = UIKit.Btn(row, "Simulate START scan", () => app.SimulateStart(), UIKit.Card3, UIKit.TextMain, 22);
             UIKit.LE(sim, 70, 290);
             simBtn = sim.gameObject;
-            var setup = UIKit.Btn(row, "Setup mode", () => app.EnterSetup(), UIKit.Card2, UIKit.TextMain, 22);
-            UIKit.LE(setup, 70, 210);
+            var setup = UIKit.Btn(row, "Map the lab (staff)", () => app.EnterSetup(), UIKit.Card2, UIKit.TextMain, 22);
+            UIKit.LE(setup, 70, 290);
             setupBtn = setup.gameObject;
         }
 
@@ -274,7 +290,7 @@ namespace LabTour
             var card = UIKit.Panel(chooseScr.transform, UIKit.Card, "Card");
             chooseCard = card.rectTransform;   // positioned by ApplyLayout
             UIKit.VStack(card, 18, 40);
-            UIKit.Label(card.transform, "You're lined up with the lab", 40, UIKit.TextMain, FontStyles.Bold);
+            UIKit.Label(card.transform, "You're lined up with the lab", 34, UIKit.TextMain, FontStyles.Bold);
             UIKit.Label(card.transform, "How would you like to explore?", 27, UIKit.TextDim);
             var g = UIKit.Btn(card.transform, $"Guided tour\n<size=22><color=#3A3320>All {app.Data.guidedOrder.Count} stations, in order</color></size>", () => app.StartGuided(), UIKit.Bright, UIKit.Dark, 34);
             UIKit.LE(g, 130);
@@ -433,26 +449,8 @@ namespace LabTour
 
         void BuildSetup()
         {
-            var panel = UIKit.Panel(safe, new Color(UIKit.Card.r, UIKit.Card.g, UIKit.Card.b, 0.96f), "Setup Panel");
-            UIKit.Place(panel.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20, -20), new Vector2(440, 900));
-            UIKit.VStack(panel, 10, 24);
-            UIKit.Label(panel.transform, "Setup mode", 32, UIKit.Bright, FontStyles.Bold);
-            setupStatus = UIKit.Label(panel.transform, "", 19, UIKit.TextDim);
-            UIKit.LE(setupStatus, -1, -1, -1, 1);
-            void B(string label, System.Action a, Color bg, Color fg)
-            {
-                UIKit.LE(UIKit.Btn(panel.transform, label, a, bg, fg, 21), 58);
-            }
-            B("Drop waypoint here", () => app.DropWaypoint(), UIKit.Bright, UIKit.Dark);
-            B("Branch from nearest point", () => app.BranchFromNearest(), UIKit.Card3, UIKit.TextMain);
-            B("Undo last waypoint", () => app.UndoWaypoint(), UIKit.Card3, UIKit.TextMain);
-            B("Clear all waypoints", () => app.ClearWaypoints(), UIKit.Card3, UIKit.TextMain);
-            B("Save layout on this iPad", () => app.SaveLayout(), UIKit.Good, Color.white);
-            B("Copy layout (for the repo)", () => app.CopyLayout(), UIKit.Card3, UIKit.TextMain);
-            B("Delete saved layout", () => app.DeleteSavedLayout(), UIKit.Danger, Color.white);
-            B("Exit setup", () => app.ExitSetup(), UIKit.Card2, UIKit.TextMain);
-            setupScr = panel.gameObject;
-            setupScr.SetActive(false);
+            setupScreen = gameObject.AddComponent<SetupScreen>();
+            setupScreen.Build(app, safe, canvasRt);
         }
 
         void BuildToast()
@@ -486,13 +484,21 @@ namespace LabTour
         {
             HideScreens();
             scanScr.SetActive(true);
+            scanPrompt.SetActive(!setupMode);   // the setup panel gives its own instructions
             scanTitle.text = setupMode ? "Setup mode · scan START first" : "Waypoint · XR Makerspace Tour";
             scanBody.text = setupMode
                 ? "Point the camera at the START sign by the entrance. Once it's found, walk the lab and scan every station sign."
                 : "Stand by the entrance and point the camera at the <b>START</b> sign. Already at a station? Scan its sign instead.";
-            simBtn.SetActive(Application.isEditor);
+            simBtn.SetActive(Application.isEditor && !setupMode);
             setupBtn.SetActive(!setupMode);
         }
+
+        public void SetScanHint(string s)
+        {
+            if (scanHint.text != s) scanHint.text = s;
+        }
+
+        public bool ScanVisible => scanScr.activeSelf;
 
         public void ShowNone() => HideScreens();
 
@@ -583,8 +589,7 @@ namespace LabTour
             completeText.text = $"You visited {visited} of {total} stations. Thanks for touring the XR Makerspace!";
         }
 
-        public void ShowSetup(bool on) => setupScr.SetActive(on);
-        public void SetSetupStatus(string s) { if (setupStatus) setupStatus.text = s; }
+        public void ShowSetup(bool on) => setupScreen.Show(on);
 
         public void Toast(string msg, float seconds = 2.6f, Color? color = null)
         {
@@ -886,6 +891,7 @@ namespace LabTour
         {
             ApplySafeArea();
             ApplyLayout(Screen.height > Screen.width);
+            PlaceToast();
             UpdateTouchDots();
 
             if (scanScr.activeSelf && reticle != null)

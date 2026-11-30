@@ -1,6 +1,6 @@
 {
   "tourName": "XR Makerspace Tour",
-  "markerSizeMeters": 0.15,
+  "markerSizeMeters": 0.03175,
   "startMarkerName": "LT_START",
   "startMarker": {
     "x": 0,
@@ -24,11 +24,7 @@
         "yaw": 90,
         "surveyed": false
       },
-      "contentOffset": {
-        "x": 0,
-        "y": 0,
-        "z": 0.8
-      },
+      "contentOffset": {"x": -1.483, "y": 0.0, "z": 0.8},
       "arriveRadius": 2.2,
       "safety": "Check headsets out through staff and put each one back in its own locker, charging. Wipe the face cushion and lenses before and after use. Clear your play space and set the boundary before you start. Never leave lenses pointed at sunlight (it can burn the displays). Sit down or stop if you feel dizzy or sick.",
       "sections": [
@@ -494,11 +490,8 @@
     ],
     "rows": 5,
     "cols": 6,
-    "gridOffsetFromMarker": {
-      "x": -1.375,
-      "y": 0.1,
-      "z": 0.01
-    },
+    "signFromRightIn": 0.863,
+    "signFromTopIn": 0.863,
     "lockerAssignmentsVerified": false,
     "lockers": [
       {

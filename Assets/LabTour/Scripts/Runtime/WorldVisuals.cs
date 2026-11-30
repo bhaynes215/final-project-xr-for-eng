@@ -14,6 +14,8 @@ namespace LabTour
         public bool LabelsVisible = true;
         public bool ShowLockers;
         public bool ShowGizmos;
+        public bool HideStations;        // while mapping: keep the view clear
+        public LabSetup Setup;           // while mapping: draw the map being made
         public string SelectedLocker;
 
         class StationVis
@@ -42,9 +44,6 @@ namespace LabTour
         Transform cabinetRoot;
         Station cabinetStation;
         Transform gizmoRoot;
-        readonly List<Transform> wpGizmos = new List<Transform>();
-        readonly List<LineRenderer> linkLines = new List<LineRenderer>();
-        Material gizmoMat, lineMat;
 
         public void Init(LabAnchoring labAnchor, TourData tourData, LabMaterials materials, Camera camera)
         {
@@ -59,8 +58,6 @@ namespace LabTour
 
             gizmoRoot = new GameObject("Setup Gizmos").transform;
             gizmoRoot.SetParent(anchor.LabRoot, false);
-            gizmoMat = mats.UniqueLit(Palette.Teal);
-            lineMat = mats.UniqueTransparent(new Color(0.24f, 0.7f, 0.75f, 0.8f));
         }
 
         StationVis BuildStation(Station st)
@@ -145,6 +142,9 @@ namespace LabTour
 
             foreach (var v in stations)
             {
+                bool visible = !HideStations;
+                if (v.root.gameObject.activeSelf != visible) v.root.gameObject.SetActive(visible);
+                if (!visible) continue;
                 bool hi = HighlightId == v.st.id;
                 bool none = string.IsNullOrEmpty(HighlightId);
                 v.root.localPosition = v.st.Center;
@@ -169,11 +169,16 @@ namespace LabTour
 
             if (cabinetRoot != null)
             {
-                bool show = ShowLockers;
+                bool show = ShowLockers || (Setup != null && Setup.Current == LabSetup.Step.Cabinet);
                 if (cabinetRoot.gameObject.activeSelf != show) cabinetRoot.gameObject.SetActive(show);
                 if (show)
                 {
                     var pose = cabinetStation.marker;
+                    if (Setup != null && Setup.Current == LabSetup.Step.Cabinet && Setup.CabinetAngle(out float aimed))
+                    {
+                        pose = pose.Clone();   // live preview of the angle being set
+                        pose.yaw = aimed;
+                    }
                     var outward = pose.Facing;
                     var rot = Quaternion.LookRotation(-outward, Vector3.up); // quads/text face out of the cabinet
                     foreach (var l in lockers)
@@ -189,44 +194,103 @@ namespace LabTour
             UpdateGizmos();
         }
 
-        void UpdateGizmos()
+        // ───────────── setup: the map drawn in the room ─────────────
+
+        readonly List<Transform> discs = new List<Transform>();
+        readonly List<Material> discMats = new List<Material>();
+        readonly List<LineRenderer> lines = new List<LineRenderer>();
+        readonly List<Material> lineMats = new List<Material>();
+        int usedDiscs, usedLines;
+
+        static readonly Color PathColor = new Color(1f, 0.77f, 0.15f, 0.95f);
+        static readonly Color TableColor = new Color(0.35f, 0.75f, 1f, 0.95f);
+        static readonly Color BadColor = new Color(1f, 0.25f, 0.2f, 0.95f);
+
+        void Disc(Vector3 lab, float radius, Color c)
         {
-            gizmoRoot.gameObject.SetActive(ShowGizmos);
-            if (!ShowGizmos) return;
-
-            while (wpGizmos.Count < data.waypoints.Count)
-                wpGizmos.Add(MeshUtil.Prim(PrimitiveType.Cylinder, gizmoRoot, Vector3.zero, new Vector3(0.12f, 0.4f, 0.12f), gizmoMat, default, "Waypoint"));
-            for (int i = 0; i < wpGizmos.Count; i++)
+            if (usedDiscs == discs.Count)
             {
-                bool on = i < data.waypoints.Count;
-                wpGizmos[i].gameObject.SetActive(on);
-                if (on) wpGizmos[i].localPosition = data.waypoints[i].Position + Vector3.up * 0.4f;
+                var m = mats.UniqueTransparent(c);
+                discMats.Add(m);
+                discs.Add(MeshUtil.Prim(PrimitiveType.Cylinder, gizmoRoot, Vector3.zero, Vector3.one, m, default, "Marker"));
             }
+            var d = discs[usedDiscs];
+            d.gameObject.SetActive(true);
+            d.localPosition = lab;
+            d.localScale = new Vector3(radius * 2f, 0.002f, radius * 2f);
+            LabMaterials.SetColor(discMats[usedDiscs++], c);
+        }
 
-            var nodes = new Dictionary<string, Vector3>();
-            nodes["start"] = NavGraph.Flat(data.startMarker.Position);
-            foreach (var s in data.stations) nodes[s.id] = s.Center;
-            foreach (var w in data.waypoints) nodes[w.id] = w.Position;
-
-            while (linkLines.Count < data.links.Count)
+        void Line(Vector3 a, Vector3 b, float width, Color c)
+        {
+            if (usedLines == lines.Count)
             {
-                var lr = new GameObject("Link").AddComponent<LineRenderer>();
+                var lr = new GameObject("Line").AddComponent<LineRenderer>();
                 lr.transform.SetParent(gizmoRoot, false);
+                lr.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);   // lie flat
+                lr.alignment = LineAlignment.TransformZ;
                 lr.useWorldSpace = false;
                 lr.positionCount = 2;
-                lr.widthMultiplier = 0.05f;
-                lr.sharedMaterial = lineMat;
                 lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                linkLines.Add(lr);
+                var m = mats.UniqueTransparent(c);
+                lr.sharedMaterial = m;
+                lineMats.Add(m);
+                lines.Add(lr);
             }
-            for (int i = 0; i < linkLines.Count; i++)
+            var l = lines[usedLines];
+            l.gameObject.SetActive(true);
+            l.widthMultiplier = width;
+            var inv = Quaternion.Inverse(l.transform.localRotation);
+            l.SetPosition(0, inv * a);
+            l.SetPosition(1, inv * b);
+            LabMaterials.SetColor(lineMats[usedLines++], c);
+        }
+
+        void Loop(List<Vector2> o, float y, bool close, Color c)
+        {
+            for (int i = 0; i < (close ? o.Count : o.Count - 1); i++)
+                Line(Geo.Floor(o[i], y), Geo.Floor(o[(i + 1) % o.Count], y), 0.012f, c);
+        }
+
+        void UpdateGizmos()
+        {
+            bool on = ShowGizmos && Setup != null;
+            gizmoRoot.gameObject.SetActive(on);
+            if (!on) return;
+            usedDiscs = usedLines = 0;
+
+            var map = Setup.Mapper;
+            foreach (var l in data.links)
             {
-                bool on = i < data.links.Count && nodes.ContainsKey(data.links[i].a) && nodes.ContainsKey(data.links[i].b);
-                linkLines[i].gameObject.SetActive(on);
-                if (!on) continue;
-                linkLines[i].SetPosition(0, nodes[data.links[i].a] + Vector3.up * 0.05f);
-                linkLines[i].SetPosition(1, nodes[data.links[i].b] + Vector3.up * 0.05f);
+                if (!map.Exists(l.a) || !map.Exists(l.b)) continue;
+                Vector3 a = map.Pos(l.a), b = map.Pos(l.b);
+                bool place = l.b == "start" || l.a == "start" || data.Find(l.a) != null || data.Find(l.b) != null;
+                Line(a + Vector3.up * 0.01f, b + Vector3.up * 0.01f, 0.03f, Geo.Blocked(a, b, data.tables, place) ? BadColor : PathColor);
             }
+            foreach (var w in data.waypoints)
+                Disc(w.Position + Vector3.up * 0.012f, w.id == map.Selected ? 0.07f : 0.045f, w.id == map.Selected ? Color.white : PathColor);
+
+            foreach (var t in data.tables)
+            {
+                Loop(t.corners, t.height + 0.005f, true, t == Setup.AimedTable ? BadColor : TableColor);
+                foreach (var c in t.corners) Disc(Geo.Floor(c, t.height + 0.005f), 0.015f, TableColor);
+            }
+
+            // Being placed right now.
+            float py = Setup.PreviewHeight + 0.006f;
+            if (Setup.Preview.Count > 1) Loop(Setup.Preview, py, Setup.PreviewClosed, Color.white);
+            foreach (var c in Setup.Corners) Disc(Geo.Floor(c, py), 0.02f, Color.white);
+
+            if (Setup.PendingLine(out var pa, out var pb))
+                Line(pa + Vector3.up * 0.014f, pb + Vector3.up * 0.014f, 0.02f, Geo.Blocked(pa, pb, data.tables) ? BadColor : new Color(1f, 1f, 1f, 0.8f));
+
+            // Where a tap would land.
+            // (Nothing on tables: it would hide the corner. The dot itself turns green.)
+            if (Setup.Aim.Valid && Setup.Current == LabSetup.Step.Path)
+                Disc(Setup.AimSnapped + Vector3.up * 0.002f, 0.035f, new Color(0.35f, 0.92f, 0.55f, 0.55f));
+
+            for (int i = usedDiscs; i < discs.Count; i++) if (discs[i].gameObject.activeSelf) discs[i].gameObject.SetActive(false);
+            for (int i = usedLines; i < lines.Count; i++) if (lines[i].gameObject.activeSelf) lines[i].gameObject.SetActive(false);
         }
     }
 }

@@ -6,7 +6,7 @@ namespace LabTour
     /// <summary>
     /// Walkable graph. Paths are the links placed in setup. A station with no stop placed for it hooks onto the nearest
     /// path in front of its sign (a guess, reported by IsGuess). Walkways that go through a marked table are ignored.
-    /// With no walkways at all, routes go straight to the target.
+    /// An assigned stop is the destination; an unassigned station uses a standing point in front of its sign.
     /// </summary>
     public class NavGraph
     {
@@ -16,7 +16,6 @@ namespace LabTour
         readonly Dictionary<string, Vector3> nodes = new Dictionary<string, Vector3>();
         readonly Dictionary<string, List<string>> adj = new Dictionary<string, List<string>>();
         readonly List<(string a, string b)> walk = new List<(string, string)>();   // walkways people move along
-        readonly HashSet<string> places = new HashSet<string>();                   // START + stations: ends, never passed through
         List<TableShape> tables;
 
         public int BlockedLinks { get; private set; }
@@ -29,29 +28,43 @@ namespace LabTour
             nodes.Clear();
             adj.Clear();
             walk.Clear();
-            places.Clear();
             guesses.Clear();
             BlockedLinks = 0;
             tables = d.tables;
 
-            places.Add("start");
             nodes["start"] = Flat(d.startMarker.Position);
-            foreach (var s in d.stations) { nodes[s.id] = s.Center; places.Add(s.id); }
             foreach (var w in d.waypoints) nodes[w.id] = w.Position;
+            var waypointIds = new HashSet<string>();
+            foreach (var w in d.waypoints) waypointIds.Add(w.id);
+            foreach (var s in d.stations)
+            {
+                // A stop link records where the visitor stands, not where the equipment sits.
+                Vector3 stand = Flat(s.marker.Position + s.marker.Facing * 0.8f);
+                foreach (var l in d.links)
+                {
+                    if (l == null) continue;
+                    string other = l.a == s.id ? l.b : l.b == s.id ? l.a : null;
+                    if (other != null && waypointIds.Contains(other) && nodes.TryGetValue(other, out var stop))
+                    {
+                        stand = stop;
+                        break;
+                    }
+                }
+                nodes[s.id] = stand;
+            }
 
             var linked = new HashSet<string>();
             foreach (var l in d.links)
             {
                 if (l == null || l.a == l.b || !nodes.ContainsKey(l.a) || !nodes.ContainsKey(l.b)) continue;
-                bool place = places.Contains(l.a) || places.Contains(l.b);
-                if (Geo.Blocked(nodes[l.a], nodes[l.b], tables, place)) { BlockedLinks++; continue; }
+                if (Geo.Blocked(nodes[l.a], nodes[l.b], tables)) { BlockedLinks++; continue; }
                 walk.Add((l.a, l.b));
                 linked.Add(l.a);
                 linked.Add(l.b);
             }
 
             var spurs = new List<(string, string)>();
-            if (!linked.Contains("start")) Hook("start", d.startMarker, spurs, null);
+            if (!linked.Contains("start")) Hook("start", spurs, null);
 
             // Stations prefer walkways that actually lead back to START over stray, unconnected pieces.
             var main = new HashSet<string> { "start" };
@@ -62,16 +75,16 @@ namespace LabTour
                 foreach (var e in walk)
                     if (main.Contains(e.a) != main.Contains(e.b)) { main.Add(e.a); main.Add(e.b); grew = true; }
             }
-            foreach (var s in d.stations) if (!linked.Contains(s.id) && !Hook(s.id, s.marker, spurs, main)) Hook(s.id, s.marker, spurs, null);
+            foreach (var s in d.stations) if (!linked.Contains(s.id) && !Hook(s.id, spurs, main)) Hook(s.id, spurs, null);
 
             foreach (var e in walk) { Connect(e.a, e.b); Connect(e.b, e.a); }
             foreach (var e in spurs) { Connect(e.Item1, e.Item2); Connect(e.Item2, e.Item1); }
         }
 
         /// <summary>Connects a sign to the closest walkway, measured from where you'd stand to read it.</summary>
-        bool Hook(string id, MarkerPose m, List<(string, string)> spurs, HashSet<string> only)
+        bool Hook(string id, List<(string, string)> spurs, HashSet<string> only)
         {
-            var stand = Flat(m.Position + m.Facing * 0.8f);
+            var stand = nodes[id];
             int best = -1;
             Vector3 at = default;
             float bd = ConnectDistance;
@@ -80,7 +93,7 @@ namespace LabTour
                 if (only != null && !only.Contains(walk[i].a)) continue;
                 var c = Geo.ClosestOnSegment(stand, nodes[walk[i].a], nodes[walk[i].b]);
                 float dist = FlatDist(stand, c);
-                if (dist < bd && !Geo.Blocked(stand, c, tables, true)) { bd = dist; best = i; at = c; }
+                if (dist < bd && !Geo.Blocked(stand, c, tables)) { bd = dist; best = i; at = c; }
             }
             if (best < 0) return false;
             var e = walk[best];
@@ -108,6 +121,9 @@ namespace LabTour
 
         public static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
         public static float FlatDist(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+
+        /// <summary>The floor position where a visitor should finish this route.</summary>
+        public Vector3 Destination(string id) => nodes.TryGetValue(id, out var point) ? point : Vector3.zero;
 
         /// <summary>Is there a walkway route from START to this station?</summary>
         public bool Reachable(string id) => adj.ContainsKey("start") && adj.ContainsKey(id) && Distances(id, out _).ContainsKey("start");
@@ -146,15 +162,19 @@ namespace LabTour
             var result = new List<Vector3>();
             if (!nodes.TryGetValue(targetId, out var target)) return result;
             var from = Flat(fromLab);
-            if (!adj.ContainsKey(targetId)) { result.Add(target); return result; }
+            if (!adj.ContainsKey(targetId))
+            {
+                if (!Geo.Blocked(from, target, tables)) result.Add(target);
+                return result;
+            }
 
             var dist = Distances(targetId, out var next);
 
             // Already right by the target? Don't send people back out to the walkway.
             float direct = FlatDist(from, target);
-            if (direct < 1.2f && !Geo.Blocked(from, target, tables, true)) { result.Add(target); return result; }
+            if (direct < 1.2f && !Geo.Blocked(from, target, tables)) { result.Add(target); return result; }
 
-            // Step onto the closest walkway that leads there (one you can reach without crossing a table, if possible).
+            // Step onto the closest walkway that leads there without crossing a marked table.
             string a = null, b = null;
             Vector3 at = default;
             float bd = float.MaxValue;
@@ -162,10 +182,15 @@ namespace LabTour
             {
                 if (!dist.ContainsKey(e.a) || !dist.ContainsKey(e.b)) continue;
                 var c = Geo.ClosestOnSegment(from, nodes[e.a], nodes[e.b]);
-                float d = FlatDist(from, c) + (Geo.Blocked(from, c, tables, true) ? 10f : 0f);
+                if (Geo.Blocked(from, c, tables)) continue;
+                float d = FlatDist(from, c);
                 if (d < bd) { bd = d; a = e.a; b = e.b; at = c; }
             }
-            if (a == null) { result.Add(target); return result; }
+            if (a == null)
+            {
+                if (!Geo.Blocked(from, target, tables)) result.Add(target);
+                return result;
+            }
 
             string node = FlatDist(at, nodes[a]) + dist[a] <= FlatDist(at, nodes[b]) + dist[b] ? a : b;
             result.Add(at);
@@ -184,7 +209,7 @@ namespace LabTour
             float len = 0f;
             var prev = Flat(fromLab);
             foreach (var q in p) { len += FlatDist(prev, q); prev = q; }
-            return len;
+            return p.Count == 0 ? float.PositiveInfinity : len;
         }
 
         /// <summary>Greedy nearest-next ordering for a custom tour (walk length, not straight-line).</summary>

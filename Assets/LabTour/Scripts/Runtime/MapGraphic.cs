@@ -83,13 +83,12 @@ namespace LabTour
             foreach (var t in d.tables) Outline(vh, t.corners, true, Table);
 
             var pos = new Dictionary<string, Vector2> { ["start"] = Vector2.zero };
-            foreach (var s in d.stations) pos[s.id] = Geo.XZ(s.Center);
+            foreach (var s in d.stations) pos[s.id] = Geo.XZ(setup.Graph.Destination(s.id));
             foreach (var w in d.waypoints) pos[w.id] = new Vector2(w.x, w.z);
             foreach (var l in d.links)
             {
                 if (!pos.TryGetValue(l.a, out var a) || !pos.TryGetValue(l.b, out var b)) continue;
-                bool place = l.a == "start" || l.b == "start" || d.Find(l.a) != null || d.Find(l.b) != null;
-                bool bad = Geo.Blocked(Geo.Floor(a), Geo.Floor(b), d.tables, place);
+                bool bad = Geo.Blocked(Geo.Floor(a), Geo.Floor(b), d.tables);
                 Line(vh, P(a), P(b), 9f, bad ? UIKit.Danger : Walk);
             }
 

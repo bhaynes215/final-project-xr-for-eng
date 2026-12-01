@@ -356,12 +356,14 @@ namespace LabTour
             Vector3 me = anchor.CameraLab;
             Station target = touring ? Current : NearestStation(me);
             if (target == null) return;
-            float dist = NavGraph.FlatDist(me, target.Center);
+            Vector3 destination = touring ? graph.Destination(target.id) : target.Center;
+            float dist = NavGraph.FlatDist(me, destination);
 
             // Arrival / leaving (with hysteresis so it doesn't flicker at the edge).
             if (anchor.IsAnchored)
             {
-                if (arrivedAt != target.id && dist < target.arriveRadius && !(touring && arrived))
+                if (arrivedAt != target.id && dist < target.arriveRadius &&
+                    (!touring || !Geo.Blocked(me, destination, Data.tables)) && !(touring && arrived))
                 {
                     arrivedAt = target.id;
                     OnArrive(target, touring);
@@ -390,7 +392,7 @@ namespace LabTour
                 }
                 way.Active = anchor.IsAnchored && !arrived && !cardOpen;
                 world.HighlightId = target.id;
-                fx.SetBeacon(anchor.IsAnchored && !arrived && !cardOpen ? anchor.LabToWorld(target.Center + Vector3.up * 1.2f) : (Vector3?)null);
+                fx.SetBeacon(anchor.IsAnchored && !arrived && !cardOpen && way.NextPointLab.HasValue ? anchor.LabToWorld(destination + Vector3.up * 1.2f) : (Vector3?)null);
             }
             else
             {
@@ -408,6 +410,7 @@ namespace LabTour
             if (!anchor.IsAnchored) status = "Lost alignment. Scan any station sign.";
             else if (arrived && arrivedAt == target.id) status = "You're here";
             else if (touring && arrived) status = "Visited  ·  tap Next stop when you're ready";
+            else if (touring && !way.NextPointLab.HasValue) status = "No clear route to this stop. Ask staff to check the map.";
             else status = touring ? $"{dist:0.0} m away  ·  follow the arrow" : $"{dist:0.0} m away";
             string hint = null;
             if (touring && !arrived && !target.marker.surveyed) hint = "First visit to this spot: scan its sign when you get there so the app learns where it is.";

@@ -1,6 +1,6 @@
 # XR for Engineering Final Project — Waypoint
 
-Waypoint is an iPad augmented reality tour of the Georgia Tech XR Makerspace, built by Brennan Haynes and Aneesh for XR for Engineering. Visitors scan a START QR code, then follow a guided or custom route through eight stations. The app shows floor arrows, safety information, short 3D demos, and arrival cues.
+Waypoint is an iPad augmented reality tour of the Georgia Tech XR Makerspace, built by Brennan Haynes and Aneesh Gupta for XR for Engineering. Visitors scan a START QR code, then follow a guided or custom route through eight stations. The app shows floor arrows, safety information, short 3D demos, and arrival cues.
 
 ## Getting started
 
